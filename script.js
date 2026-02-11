@@ -1,102 +1,79 @@
-const input = document.getElementById("taskInput");
-const addBtn = document.getElementById("addBtn");
-const list = document.getElementById("taskList");
-const filters = document.querySelectorAll(".filters button");
+const form = document.getElementById("form");
 
-let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
-let currentFilter = "all";
+const nameInput = document.getElementById("name");
+const emailInput = document.getElementById("email");
+const passInput = document.getElementById("password");
+const confirmInput = document.getElementById("confirm");
 
 
-// SAVE TO LOCALSTORAGE
-function saveTasks() {
-    localStorage.setItem("tasks", JSON.stringify(tasks));
+// reusable functions
+function showError(input, message){
+    const small = input.nextElementSibling;
+    small.textContent = message;
+    input.classList.add("error-input");
+    input.classList.remove("success");
+}
+
+function showSuccess(input){
+    const small = input.nextElementSibling;
+    small.textContent = "";
+    input.classList.remove("error-input");
+    input.classList.add("success");
+}
+
+// regex email check
+function validEmail(email){
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+// password strength
+function validPassword(pass){
+    return pass.length >= 6;
 }
 
 
-// ADD TASK
-function addTask() {
-    const text = input.value.trim();
-    if (!text) return alert("Enter task");
+// main validation
+form.addEventListener("submit", function(e){
+    e.preventDefault(); // stop submit
 
-    tasks.push({ text, completed:false });
-    input.value = "";
-    saveTasks();
-    render();
-}
+    let valid = true;
 
+    // name
+    if(nameInput.value.trim()===""){
+        showError(nameInput,"Name required");
+        valid=false;
+    } else showSuccess(nameInput);
 
-// RENDER TASKS
-function render() {
-    list.innerHTML = "";
+    // email
+    if(!validEmail(emailInput.value)){
+        showError(emailInput,"Invalid email");
+        valid=false;
+    } else showSuccess(emailInput);
 
-    let filtered = tasks.filter(task => {
-        if(currentFilter==="pending") return !task.completed;
-        if(currentFilter==="completed") return task.completed;
-        return true;
-    });
+    // password
+    if(!validPassword(passInput.value)){
+        showError(passInput,"Min 6 characters");
+        valid=false;
+    } else showSuccess(passInput);
 
-    filtered.forEach((task, index) => {
+    // confirm
+    if(confirmInput.value !== passInput.value){
+        showError(confirmInput,"Passwords not match");
+        valid=false;
+    } else showSuccess(confirmInput);
 
-        const li = document.createElement("li");
-
-        const span = document.createElement("span");
-        span.textContent = task.text;
-        if(task.completed) span.classList.add("completed");
-
-        span.onclick = () => {
-            task.completed = !task.completed;
-            saveTasks();
-            render();
-        };
-
-        const actions = document.createElement("div");
-        actions.className = "actions";
-
-        const del = document.createElement("button");
-        del.textContent = "Delete";
-        del.className = "delete";
-        del.onclick = () => {
-            tasks.splice(index,1);
-            saveTasks();
-            render();
-        };
-
-        const edit = document.createElement("button");
-        edit.textContent = "Edit";
-        edit.className = "edit";
-        edit.onclick = () => {
-            const newText = prompt("Edit task", task.text);
-            if(newText){
-                task.text = newText;
-                saveTasks();
-                render();
-            }
-        };
-
-        actions.append(edit, del);
-        li.append(span, actions);
-        list.append(li);
-    });
-}
-
-
-// FILTER BUTTONS
-filters.forEach(btn => {
-    btn.onclick = () => {
-        filters.forEach(b=>b.classList.remove("active"));
-        btn.classList.add("active");
-        currentFilter = btn.dataset.filter;
-        render();
-    };
+    if(valid){
+        alert("Form submitted successfully!");
+        form.reset();
+    }
 });
 
 
-// ENTER KEY
-input.addEventListener("keypress", e=>{
-    if(e.key==="Enter") addTask();
+// realtime validation
+[nameInput,emailInput,passInput,confirmInput].forEach(input=>{
+    input.addEventListener("keyup", ()=> {
+        if(input.value.trim() !== ""){
+            input.classList.remove("error-input");
+        }
+    });
 });
-
-addBtn.onclick = addTask;
-
-// INITIAL RENDER
-render();
